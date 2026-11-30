@@ -296,3 +296,281 @@ h1, h2, h3, h4 {
     transform: none;
   }
 }
+
+/* =========================================================
+   شريط مرور قطري للسيارات المباعة (SOLD OUT)
+   ========================================================= */
+.is-sold-media img {
+  filter: grayscale(50%) contrast(0.95) brightness(0.76);
+  transition: filter 0.3s ease;
+}
+
+.sold-tape-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  pointer-events: none;
+  overflow: hidden;
+  background: radial-gradient(circle at center, rgba(20, 22, 26, 0.1) 0%, rgba(20, 22, 26, 0.48) 100%);
+}
+
+/* الشريط الخلفي المخطط لإعطاء عمق لشريط المرور */
+.sold-tape-back {
+  position: absolute;
+  top: 48%;
+  left: -24%;
+  width: 148%;
+  height: 24px;
+  transform: translateY(-50%) rotate(11deg);
+  background: repeating-linear-gradient(
+    -45deg,
+    #14161a 0px,
+    #14161a 11px,
+    #ca9a1e 11px,
+    #ca9a1e 22px
+  );
+  border-top: 2px solid #14161a;
+  border-bottom: 2px solid #14161a;
+  box-shadow: 0 5px 14px rgba(20, 22, 26, 0.5);
+  opacity: 0.94;
+}
+
+/* الشريط الأمامي الرئيسي المكتوب عليه SOLD OUT */
+.sold-tape-front {
+  position: absolute;
+  top: 50%;
+  left: -24%;
+  width: 148%;
+  transform: translateY(-50%) rotate(-13deg);
+  background-color: #eab308;
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0) 45%, rgba(20, 22, 26, 0.16) 100%),
+    repeating-linear-gradient(135deg, #14161a 0px, #14161a 9px, #eab308 9px, #eab308 18px),
+    repeating-linear-gradient(135deg, #14161a 0px, #14161a 9px, #eab308 9px, #eab308 18px);
+  background-size: 100% 100%, 100% 6px, 100% 6px;
+  background-position: 0 0, 0 0, 0 100%;
+  background-repeat: no-repeat, repeat-x, repeat-x;
+  border-top: 2px solid #14161a;
+  border-bottom: 2px solid #14161a;
+  padding: 9px 0;
+  box-shadow: 0 12px 26px rgba(20, 22, 26, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.sold-tape-track {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  white-space: nowrap;
+  font-family: 'Cairo', sans-serif;
+  font-weight: 900;
+  font-size: 13px;
+  letter-spacing: 0.14em;
+  color: #14161a;
+  text-transform: uppercase;
+  user-select: none;
+}
+
+.sold-tape-track .ar-label {
+  letter-spacing: 0;
+  font-size: 12px;
+  background: #14161a;
+  color: #f3efe6;
+  padding: 1px 8px;
+  border-radius: 3px;
+}
+
+/* مقاس أكبر لصفحة تفاصيل السيارة car.html */
+.sold-tape-lg .sold-tape-back {
+  height: 36px;
+}
+.sold-tape-lg .sold-tape-front {
+  padding: 13px 0;
+  background-size: 100% 100%, 100% 8px, 100% 8px;
+}
+.sold-tape-lg .sold-tape-track {
+  font-size: 18px;
+  gap: 24px;
+}
+.sold-tape-lg .sold-tape-track .ar-label {
+  font-size: 15px;
+  padding: 2px 10px;
+}
+
+/* =========================================================
+   تنبيهات علوية لطيفة (Top Toast Notifications)
+   ========================================================= */
+.ghazy-toast-stack {
+  position: fixed;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: calc(100% - 2rem);
+  max-width: 440px;
+  pointer-events: none;
+}
+
+.ghazy-toast {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  border-radius: 18px;
+  background: #1c2027;
+  color: #f5f3ef;
+  border: 1.5px solid rgba(217, 185, 119, 0.28);
+  padding: 13px 15px 15px;
+  box-shadow: 0 22px 44px -14px rgba(14, 16, 19, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  animation: ghazy-toast-in 0.42s cubic-bezier(0.22, 1.15, 0.36, 1) forwards;
+}
+
+.ghazy-toast.is-leaving {
+  animation: ghazy-toast-out 0.3s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+@keyframes ghazy-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-22px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes ghazy-toast-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-16px) scale(0.96);
+  }
+}
+
+.ghazy-toast__icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.ghazy-toast--success .ghazy-toast__icon {
+  background: rgba(31, 143, 77, 0.22);
+  color: #4ade80;
+  border: 1px solid rgba(74, 222, 128, 0.25);
+}
+
+.ghazy-toast--warning .ghazy-toast__icon {
+  background: rgba(217, 185, 119, 0.2);
+  color: #d9b977;
+  border: 1px solid rgba(217, 185, 119, 0.3);
+}
+
+.ghazy-toast--error .ghazy-toast__icon {
+  background: rgba(220, 38, 38, 0.22);
+  color: #f87171;
+  border: 1px solid rgba(248, 113, 113, 0.28);
+}
+
+.ghazy-toast--info .ghazy-toast__icon {
+  background: rgba(154, 115, 57, 0.25);
+  color: #d9b977;
+  border: 1px solid rgba(217, 185, 119, 0.25);
+}
+
+.ghazy-toast__body {
+  flex: 1;
+  min-width: 0;
+  text-align: right;
+}
+
+.ghazy-toast__title {
+  font-family: 'Cairo', system-ui, sans-serif;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.35;
+  color: #f5f3ef;
+}
+
+.ghazy-toast__msg {
+  margin-top: 2px;
+  font-family: 'Tajawal', system-ui, sans-serif;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.55;
+  color: rgba(245, 243, 239, 0.78);
+}
+
+.ghazy-toast__close {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  color: rgba(245, 243, 239, 0.45);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.2s, color 0.2s;
+}
+
+.ghazy-toast__close:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #f5f3ef;
+}
+
+.ghazy-toast__bar {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  height: 3px;
+  width: 100%;
+  transform-origin: right center;
+  animation: ghazy-toast-timer var(--toast-duration, 4200ms) linear forwards;
+}
+
+.ghazy-toast:hover .ghazy-toast__bar {
+  animation-play-state: paused;
+}
+
+.ghazy-toast--success .ghazy-toast__bar {
+  background: linear-gradient(90deg, #1f8f4d, #4ade80);
+}
+
+.ghazy-toast--warning .ghazy-toast__bar,
+.ghazy-toast--info .ghazy-toast__bar {
+  background: linear-gradient(90deg, #9a7339, #d9b977);
+}
+
+.ghazy-toast--error .ghazy-toast__bar {
+  background: linear-gradient(90deg, #b91c1c, #f87171);
+}
+
+@keyframes ghazy-toast-timer {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}

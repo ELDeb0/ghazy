@@ -5,6 +5,170 @@
 (function () {
   const { labels, formatPrice, formatKm, whatsappLink, escapeHtml, sanitizeUrl, getSettings, addInquiry } = window.GhazyStore;
 
+  // ---------------- SOFT NOTIFICATION SOUND & TOAST SYSTEM ----------------
+  let sharedAudioCtx = null;
+
+  function playSoftNotificationSound(type = 'info') {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+
+      if (!sharedAudioCtx) {
+        sharedAudioCtx = new AudioCtx();
+      }
+      if (sharedAudioCtx.state === 'suspended') {
+        sharedAudioCtx.resume();
+      }
+
+      const now = sharedAudioCtx.currentTime;
+
+      const schedules = {
+        success: [
+          { freq: 523.25, delay: 0, dur: 0.28, gain: 0.036 },    // C5 نغمة دافئة هادئة
+          { freq: 659.25, delay: 0.11, dur: 0.38, gain: 0.042 }, // E5 صعود ناعم ومريح
+        ],
+        warning: [
+          { freq: 440.0, delay: 0, dur: 0.22, gain: 0.034 },     // A4 تنبيه لطيف
+          { freq: 392.0, delay: 0.13, dur: 0.30, gain: 0.032 },  // G4 نغمة هادئة غير مزعجة
+        ],
+        error: [
+          { freq: 349.23, delay: 0, dur: 0.24, gain: 0.036 },    // F4
+          { freq: 311.13, delay: 0.14, dur: 0.32, gain: 0.034 }, // Eb4
+        ],
+        info: [
+          { freq: 587.33, delay: 0, dur: 0.32, gain: 0.032 },    // D5 لمسة صوتية خفيفة
+        ],
+      };
+
+      const notes = schedules[type] || schedules.info;
+
+      notes.forEach((note) => {
+        const osc = sharedAudioCtx.createOscillator();
+        const harmonic = sharedAudioCtx.createOscillator();
+        const gainNode = sharedAudioCtx.createGain();
+
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(note.freq, now + note.delay);
+
+        harmonic.type = 'triangle';
+        harmonic.frequency.setValueAtTime(note.freq * 2, now + note.delay);
+
+        const harmonicGain = sharedAudioCtx.createGain();
+        harmonicGain.gain.setValueAtTime(0.14, now + note.delay);
+
+        gainNode.gain.setValueAtTime(0.0001, now + note.delay);
+        gainNode.gain.linearRampToValueAtTime(note.gain, now + note.delay + 0.025);
+        gainNode.gain.exponentialRampToValueAtTime(0.0001, now + note.delay + note.dur);
+
+        osc.connect(gainNode);
+        harmonic.connect(harmonicGain);
+        harmonicGain.connect(gainNode);
+        gainNode.connect(sharedAudioCtx.destination);
+
+        osc.start(now + note.delay);
+        harmonic.start(now + note.delay);
+        osc.stop(now + note.delay + note.dur + 0.02);
+        harmonic.stop(now + note.delay + note.dur + 0.02);
+      });
+    } catch {}
+  }
+
+  function getToastStack() {
+    let stack = document.getElementById('ghazy-toast-stack');
+    if (!stack) {
+      stack = document.createElement('div');
+      stack.id = 'ghazy-toast-stack';
+      stack.className = 'ghazy-toast-stack';
+      stack.setAttribute('aria-live', 'polite');
+      document.body.appendChild(stack);
+    }
+    return stack;
+  }
+
+  function notify(options, fallbackType = 'info') {
+    const opts = typeof options === 'string'
+      ? { title: options, message: '', type: fallbackType }
+      : (options || {});
+
+    const title = String(opts.title || '').trim();
+    const message = String(opts.message || '').trim();
+    const type = ['success', 'warning', 'error', 'info'].includes(opts.type) ? opts.type : 'info';
+    const duration = Number(opts.duration) > 0 ? Number(opts.duration) : 4200;
+    const silent = Boolean(opts.silent);
+
+    if (!title && !message) return;
+
+    if (!silent) {
+      playSoftNotificationSound(type);
+    }
+
+    const icons = {
+      success: `<svg viewBox="0 0 24 24" class="size-5 fill-none stroke-current" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>`,
+      warning: `<svg viewBox="0 0 24 24" class="size-5 fill-none stroke-current" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 8v4m0 4h.01" /></svg>`,
+      error: `<svg viewBox="0 0 24 24" class="size-5 fill-none stroke-current" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="m15 9-6 6m0-6 6 6" /></svg>`,
+      info: `<svg viewBox="0 0 24 24" class="size-5 fill-none stroke-current" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.73 21a2 2 0 0 1-3.46 0" /></svg>`,
+    };
+
+    const stack = getToastStack();
+
+    // الحد الأقصى ٣ إشعارات ظاهرة في نفس الوقت عشان الشاشة تفضل رايقة
+    while (stack.children.length >= 3) {
+      stack.firstElementChild.remove();
+    }
+
+    const toast = document.createElement('div');
+    toast.className = `ghazy-toast ghazy-toast--${type}`;
+    toast.setAttribute('role', type === 'error' || type === 'warning' ? 'alert' : 'status');
+    toast.style.setProperty('--toast-duration', `${duration}ms`);
+
+    toast.innerHTML = `
+      <div class="ghazy-toast__icon">${icons[type]}</div>
+      <div class="ghazy-toast__body">
+        ${title ? `<div class="ghazy-toast__title">${escapeHtml(title)}</div>` : ''}
+        ${message ? `<div class="ghazy-toast__msg">${escapeHtml(message)}</div>` : ''}
+      </div>
+      <button type="button" class="ghazy-toast__close" aria-label="إغلاق التنبيه">
+        <svg viewBox="0 0 24 24" class="size-4 fill-none stroke-current" stroke-width="2.4" stroke-linecap="round">
+          <path d="M18 6 6 18M6 6l12 12" />
+        </svg>
+      </button>
+      <div class="ghazy-toast__bar"></div>
+    `;
+
+    let closed = false;
+    let remaining = duration;
+    let startedAt = Date.now();
+    let timerId = null;
+
+    function closeToast() {
+      if (closed) return;
+      closed = true;
+      clearTimeout(timerId);
+      toast.classList.add('is-leaving');
+      setTimeout(() => {
+        if (toast.parentNode) toast.parentNode.removeChild(toast);
+      }, 290);
+    }
+
+    function startTimer() {
+      startedAt = Date.now();
+      timerId = setTimeout(closeToast, remaining);
+    }
+
+    function pauseTimer() {
+      clearTimeout(timerId);
+      remaining = Math.max(400, remaining - (Date.now() - startedAt));
+    }
+
+    toast.addEventListener('mouseenter', pauseTimer);
+    toast.addEventListener('mouseleave', startTimer);
+    toast.querySelector('.ghazy-toast__close')?.addEventListener('click', closeToast);
+
+    stack.appendChild(toast);
+    startTimer();
+  }
+
+  // ---------------- SVG & SHARED UI HELPERS ----------------
   function carSilhouetteSvg({ className = '', beam = false, body = '#14161a', accent = '#9a7339' } = {}) {
     const gradId = 'beam-g-' + Math.random().toString(36).slice(2, 7);
     const wheel = (cx) => `
@@ -51,6 +215,24 @@
     `;
   }
 
+  function soldTapeHtml(car, isLarge = false) {
+    if (!car || car.status !== 'sold') return '';
+    return `
+      <div class="sold-tape-overlay ${isLarge ? 'sold-tape-lg' : ''}" aria-label="تم بيع السيارة - SOLD OUT">
+        <div class="sold-tape-back"></div>
+        <div class="sold-tape-front" dir="ltr">
+          <div class="sold-tape-track">
+            <span>SOLD OUT</span>
+            <span class="ar-label" dir="rtl">تم البيع</span>
+            <span>SOLD OUT</span>
+            <span class="ar-label" dir="rtl">تم البيع</span>
+            <span>SOLD OUT</span>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
   function carCardHtml(car) {
     const sold = car.status === 'sold';
     const km = formatKm(car.mileage);
@@ -61,20 +243,21 @@
 
     return `
       <a href="car.html?slug=${encodeURIComponent(car.slug)}" class="group block transition-transform duration-300 hover:-translate-y-1.5">
-        <div class="headlight relative aspect-[4/3] overflow-hidden rounded-2xl bg-sand shadow-[0_18px_30px_-22px_rgba(20,22,26,.7)]">
+        <div class="headlight relative aspect-[4/3] overflow-hidden rounded-2xl bg-sand shadow-[0_18px_30px_-22px_rgba(20,22,26,.7)] ${sold ? 'is-sold-media' : ''}">
           ${
             safeImg
-              ? `<img src="${escapeHtml(safeImg)}" alt="${escapeHtml(car.imageAlt || car.name)}" loading="lazy" class="h-full w-full object-cover transition duration-700 group-hover:scale-110 ${sold ? 'grayscale' : ''}" />`
+              ? `<img src="${escapeHtml(safeImg)}" alt="${escapeHtml(car.imageAlt || car.name)}" loading="lazy" class="h-full w-full object-cover transition duration-700 group-hover:scale-110" />`
               : ''
           }
+          ${soldTapeHtml(car, false)}
           <span class="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-ink/55 to-transparent"></span>
           ${
-            car.status !== 'available'
-              ? `<span class="absolute right-3 top-3 rounded-full bg-ink px-3 py-1 text-sm font-bold text-paper">${escapeHtml(labels.status[car.status] || car.status)}</span>`
+            car.status !== 'available' && !sold
+              ? `<span class="absolute right-3 top-3 z-20 rounded-full bg-ink px-3 py-1 text-sm font-bold text-paper">${escapeHtml(labels.status[car.status] || car.status)}</span>`
               : ''
           }
-          <span class="absolute left-3 top-3 rounded-full bg-paper/90 px-3 py-0.5 font-display text-sm font-extrabold text-olive">${escapeHtml(car.brand)}</span>
-          ${plateHtml(formatPrice(car.price), { size: 'sm', className: 'absolute bottom-3 left-3 -rotate-2 transition-transform group-hover:rotate-0' })}
+          <span class="absolute left-3 top-3 z-20 rounded-full bg-paper/90 px-3 py-0.5 font-display text-sm font-extrabold text-olive">${escapeHtml(car.brand)}</span>
+          ${plateHtml(formatPrice(car.price), { size: 'sm', className: 'absolute bottom-3 left-3 z-20 -rotate-2 transition-transform group-hover:rotate-0' })}
         </div>
         <div class="px-1 pt-4">
           <div class="flex items-center justify-between gap-3">
@@ -235,6 +418,7 @@
 
           <a
             href="tel:${escapeHtml(cleanTel)}"
+            data-notify-call
             class="start-btn relative hidden items-center gap-2 rounded-full bg-olive px-5 py-2 font-bold text-paper transition hover:bg-clay md:inline-flex"
             dir="ltr"
           >
@@ -261,6 +445,7 @@
           </nav>
           <a
             href="tel:${escapeHtml(cleanTel)}"
+            data-notify-call
             dir="ltr"
             class="mt-4 flex items-center justify-center gap-2 rounded-full bg-olive px-5 py-3 font-bold text-paper"
           >
@@ -274,6 +459,16 @@
         </div>
       </header>
     `;
+
+    container.querySelectorAll('[data-notify-call]').forEach((el) => {
+      el.addEventListener('click', () => {
+        notify({
+          title: 'جاري الاتصال بمعرض غازي أوتو',
+          message: `الرقم: ${settings.phone}`,
+          type: 'info',
+        });
+      });
+    });
 
     const btn = document.getElementById('mobile-menu-btn');
     const panel = document.getElementById('mobile-menu-panel');
@@ -352,8 +547,22 @@
             </ul>
           </div>
         </div>
-        <div class="border-t border-paper/10 py-5 text-center text-sm text-paper/50">
-          © ${new Date().getFullYear()} غازي أوتو، كفر الشيخ
+        <div class="border-t border-paper/10 px-5 pb-20 pt-5 text-center text-sm text-paper/55 sm:pb-6">
+          <div class="mx-auto flex max-w-6xl flex-col items-center justify-center gap-2">
+            <span>© ${new Date().getFullYear()} غازي أوتو، كفر الشيخ</span>
+            <span>
+              تصميم وتطوير
+              <a
+                href="https://www.instagram.com/omar_samehh._/"
+                target="_blank"
+                rel="noopener noreferrer"
+                dir="ltr"
+                class="font-display font-bold text-honey underline-offset-4 transition hover:text-paper hover:underline"
+              >
+                Omar Sameh
+              </a>
+            </span>
+          </div>
         </div>
       </footer>
     `;
@@ -368,6 +577,7 @@
         href="${whatsappLink(settings.whatsapp, 'السلام عليكم، عايز أسأل عن عربية في غازي أوتو')}"
         target="_blank"
         rel="noopener noreferrer"
+        id="floating-wa-link"
         aria-label="تواصل واتساب"
         class="fixed bottom-5 left-5 z-40 flex items-center gap-2.5 rounded-full bg-[#1f8f4d] px-5 py-3.5 font-display font-extrabold text-white shadow-[0_14px_28px_-10px_rgba(31,143,77,.85)] transition hover:scale-105"
       >
@@ -377,6 +587,14 @@
         <span class="hidden sm:inline">واتساب</span>
       </a>
     `;
+
+    document.getElementById('floating-wa-link')?.addEventListener('click', () => {
+      notify({
+        title: 'جاري تحويلك إلى واتساب',
+        message: 'فريق غازي أوتو جاهز للرد على استفسارك.',
+        type: 'info',
+      });
+    });
   }
 
   function mountInquiryForm(container, {
@@ -485,11 +703,21 @@
         if (name.length < 2) {
           errEl.textContent = 'اكتب اسمك بشكل صحيح.';
           errEl.classList.remove('hidden');
+          notify({
+            title: 'راجع الاسم',
+            message: 'من فضلك اكتب اسمك بشكل صحيح قبل الإرسال.',
+            type: 'warning',
+          });
           return;
         }
         if (phone.replace(/\D/g, '').length < 8) {
           errEl.textContent = 'اكتب رقم موبايل صحيح.';
           errEl.classList.remove('hidden');
+          notify({
+            title: 'رقم الموبايل غير مكتمل',
+            message: 'اكتب رقم موبايل صحيح عشان نقدر نكلمك.',
+            type: 'warning',
+          });
           return;
         }
 
@@ -508,6 +736,12 @@
             message: String(fd.get('message') || ''),
           });
 
+          notify({
+            title: 'وصلنا طلبك بنجاح',
+            message: 'هنكلمك على الموبايل في أقرب وقت، غالبًا خلال ساعات.',
+            type: 'success',
+          });
+
           container.innerHTML = `
             <div class="rounded-3xl border-2 border-olive/30 bg-olive/10 p-8 text-center">
               <p class="font-hand text-3xl text-olive">وصلنا طلبك، شكرًا ليك</p>
@@ -518,6 +752,11 @@
           console.error('Inquiry submit error:', err);
           errEl.textContent = 'حصل خطأ أثناء إرسال الطلب، حاول تاني أو كلمنا واتساب.';
           errEl.classList.remove('hidden');
+          notify({
+            title: 'تعذّر إرسال الطلب',
+            message: 'حصل خطأ مؤقت، حاول تاني أو كلمنا واتساب مباشرة.',
+            type: 'error',
+          });
           submitBtn.disabled = false;
           submitBtn.textContent = submitLabel;
         }
@@ -527,9 +766,13 @@
     render();
   }
 
+  window.GhazyNotify = notify;
   window.GhazyUI = {
+    notify,
+    playSoftNotificationSound,
     carSilhouetteSvg,
     plateHtml,
+    soldTapeHtml,
     carCardHtml,
     roadDividerHtml,
     odometerHtml,

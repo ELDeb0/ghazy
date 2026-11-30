@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>تفاصيل السيارة | غازي أوتو</title>
   <meta name="description" content="مواصفات وصور وسعر السيارة في معرض غازي أوتو كفر الشيخ." />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https: http:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.gstatic.com; frame-src 'self' https://*.firebaseapp.com https://accounts.google.com; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@400;700&family=Cairo:wght@600;800;900&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet" />
@@ -25,5 +27,83 @@
   <script src="js/store.js"></script>
   <script src="js/components.js"></script>
   <script src="js/app.js"></script>
+  <script>
+    (function () {
+      const mount = document.getElementById('car-detail-mount');
+      if (!mount) return;
+
+      const lockIconSvg = `
+        <svg viewBox="0 0 24 24" class="size-4 shrink-0 fill-none stroke-current" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="4" y="11" width="16" height="10" rx="2" />
+          <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+        </svg>
+      `;
+
+      function applySoldStateToDetail() {
+        const Store = window.GhazyStore;
+        const UI = window.GhazyUI;
+        if (!Store || !UI || !UI.soldTapeHtml) return;
+
+        const slug = new URLSearchParams(window.location.search).get('slug');
+        if (!slug) return;
+
+        const car = Store.getCars().find((c) => c.slug === slug);
+        if (!car || car.status !== 'sold') return;
+
+        // 1. وضع شريط SOLD OUT على الصورة الرئيسية
+        const imgs = mount.querySelectorAll('img');
+        if (imgs.length) {
+          const mainImg = imgs[0];
+          const frame = mainImg.parentElement;
+          if (frame) {
+            frame.classList.add('relative', 'overflow-hidden', 'is-sold-media');
+            if (!frame.querySelector('.sold-tape-overlay')) {
+              frame.insertAdjacentHTML('beforeend', UI.soldTapeHtml(car, true));
+            }
+          }
+        }
+
+        // 2. قفل أزرار واتساب واتصل بينا داخل تفاصيل السيارة
+        const actionLinks = mount.querySelectorAll('a[href*="wa.me"], a[href*="whatsapp"], a[href^="tel:"]');
+        let buttonsRow = null;
+
+        actionLinks.forEach((link) => {
+          if (link.dataset.soldLocked === '1') {
+            buttonsRow = link.parentElement;
+            return;
+          }
+
+          const label = link.textContent.trim();
+          link.dataset.soldLocked = '1';
+          link.removeAttribute('href');
+          link.removeAttribute('target');
+          link.removeAttribute('rel');
+          link.setAttribute('aria-disabled', 'true');
+          link.setAttribute('tabindex', '-1');
+          link.className = 'inline-flex w-full cursor-not-allowed select-none items-center justify-center gap-2 rounded-full border-2 border-ink/15 bg-sand/70 px-5 py-3 font-display font-extrabold text-ink/40';
+          link.innerHTML = `${lockIconSvg}<span>${Store.escapeHtml(label)}</span>`;
+
+          link.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+          });
+
+          buttonsRow = link.parentElement;
+        });
+
+        if (buttonsRow && buttonsRow.parentElement && !buttonsRow.parentElement.querySelector('.sold-lock-note')) {
+          buttonsRow.insertAdjacentHTML(
+            'afterend',
+            `<p class="sold-lock-note mt-3 text-center text-xs font-bold text-clay">تم بيع هذه السيارة — التواصل بخصوصها مغلق. <a href="cars.html" class="underline hover:text-olive">شوف العربيات المتاحة</a></p>`
+          );
+        }
+      }
+
+      const observer = new MutationObserver(applySoldStateToDetail);
+      observer.observe(mount, { childList: true, subtree: true });
+      window.addEventListener('ghazy:data-changed', applySoldStateToDetail);
+      applySoldStateToDetail();
+    })();
+  </script>
 </body>
 </html>

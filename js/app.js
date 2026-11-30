@@ -5,8 +5,10 @@
 (function () {
   const { getCars, getCarBySlug, getSettings, labels, formatPrice, formatKm, whatsappLink, escapeHtml } = window.GhazyStore;
   const {
+    notify,
     carSilhouetteSvg,
     plateHtml,
+    soldTapeHtml,
     carCardHtml,
     roadDividerHtml,
     odometerHtml,
@@ -328,7 +330,8 @@
     const root = document.getElementById('cars-browser-mount');
     if (!root) return;
 
-    let q = '';
+    const initialQ = new URLSearchParams(window.location.search).get('q') || '';
+    let q = initialQ;
     let body = 'all';
     let brand = 'all';
     let sort = 'new';
@@ -484,7 +487,62 @@
     ].filter(([, v]) => v);
 
     const related = all.filter((c) => c.slug !== car.slug && c.status !== 'sold').slice(0, 3);
+    const isSold = car.status === 'sold';
     const unavailable = car.status !== 'available';
+
+    const lockIcon = `
+      <svg viewBox="0 0 24 24" class="size-4 shrink-0 fill-none stroke-current" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="4" y="11" width="16" height="10" rx="2" />
+        <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+      </svg>
+    `;
+
+    const actionButtonsHtml = isSold
+      ? `
+        <div class="mt-6 flex flex-wrap gap-3">
+          <button
+            type="button"
+            data-sold-locked-btn
+            aria-disabled="true"
+            class="inline-flex flex-1 cursor-not-allowed select-none items-center justify-center gap-2 rounded-full border-2 border-ink/15 bg-sand/70 px-5 py-3 font-display font-extrabold text-ink/40 transition hover:bg-sand"
+          >
+            ${lockIcon}
+            <span>واتساب</span>
+          </button>
+          <button
+            type="button"
+            data-sold-locked-btn
+            aria-disabled="true"
+            class="inline-flex flex-1 cursor-not-allowed select-none items-center justify-center gap-2 rounded-full border-2 border-ink/15 bg-sand/70 px-5 py-3 font-display font-extrabold text-ink/40 transition hover:bg-sand"
+          >
+            ${lockIcon}
+            <span>اتصل بينا</span>
+          </button>
+        </div>
+        <p class="mt-3 text-center text-xs font-bold text-clay">
+          تم بيع هذه السيارة — التواصل بخصوصها مغلق. <a href="cars.html" class="underline hover:text-olive">شوف العربيات المتاحة</a>
+        </p>
+      `
+      : `
+        <div class="mt-6 flex flex-wrap gap-3">
+          <a
+            href="${whatsappLink(settings.whatsapp, `السلام عليكم، عايز أسأل عن ${car.name} ${car.year} (${formatPrice(car.price)} جنيه)`)}"
+            target="_blank"
+            rel="noreferrer"
+            data-car-wa-btn
+            class="flex-1 rounded-full bg-[#1f8f4d] px-5 py-3 text-center font-bold text-white transition hover:opacity-90"
+          >
+            واتساب
+          </a>
+          <a
+            href="tel:${escapeHtml(settings.phone.replace(/\s/g, ''))}"
+            data-car-call-btn
+            class="flex-1 rounded-full border-2 border-ink px-5 py-3 text-center font-bold transition hover:bg-ink hover:text-paper"
+          >
+            اتصل بينا
+          </a>
+        </div>
+      `;
 
     root.innerHTML = `
       <div class="mx-auto max-w-6xl px-5 py-10">
@@ -566,23 +624,11 @@
                   .join('')}
               </dl>
 
-              <div class="mt-6 flex flex-wrap gap-3">
-                <a
-                  href="${whatsappLink(settings.whatsapp, `السلام عليكم، عايز أسأل عن ${car.name} ${car.year} (${formatPrice(car.price)} جنيه)`)}"
-                  target="_blank"
-                  rel="noreferrer"
-                  class="flex-1 rounded-full bg-[#1f8f4d] px-5 py-3 text-center font-bold text-white transition hover:opacity-90"
-                >
-                  واتساب
-                </a>
-                <a href="tel:${escapeHtml(settings.phone.replace(/\s/g, ''))}" class="flex-1 rounded-full border-2 border-ink px-5 py-3 text-center font-bold transition hover:bg-ink hover:text-paper">
-                  اتصل بينا
-                </a>
-              </div>
+              ${actionButtonsHtml}
             </div>
 
             ${
-              car.status !== 'sold'
+              !isSold
                 ? `
                   <div class="mt-6 rounded-3xl border-2 border-ink/10 p-6">
                     <h2 class="mb-4 text-xl font-extrabold">عايز تجربها؟ سيب بياناتك</h2>
@@ -618,8 +664,34 @@
       </div>
     `;
 
-    mountGallery(document.getElementById('car-gallery-mount'), images, car.status === 'sold');
-    if (car.status !== 'sold') {
+    root.querySelectorAll('[data-sold-locked-btn]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        notify({
+          title: 'العربية دي اتباعت خلاص',
+          message: 'التواصل بخصوصها مغلق، تقدر تتفرج على باقي العربيات المتاحة في المعرض.',
+          type: 'warning',
+        });
+      });
+    });
+
+    root.querySelector('[data-car-wa-btn]')?.addEventListener('click', () => {
+      notify({
+        title: 'جاري فتح واتساب',
+        message: `للاستفسار عن ${car.name} ${car.year}`,
+        type: 'info',
+      });
+    });
+
+    root.querySelector('[data-car-call-btn]')?.addEventListener('click', () => {
+      notify({
+        title: 'جاري الاتصال بغازي أوتو',
+        message: `الرقم: ${settings.phone}`,
+        type: 'info',
+      });
+    });
+
+    mountGallery(document.getElementById('car-gallery-mount'), images, car);
+    if (!isSold) {
       mountInquiryForm(document.getElementById('car-inquiry-mount'), {
         defaultKind: 'testDrive',
         kinds: ['testDrive', 'question'],
@@ -631,16 +703,18 @@
     initReveals(root);
   }
 
-  function mountGallery(container, images, soldOut) {
+  function mountGallery(container, images, car) {
     if (!container || !images.length) return;
+    const soldOut = car && car.status === 'sold';
     let currentIdx = 0;
 
     function render() {
       const current = images[currentIdx];
       container.innerHTML = `
-        <div class="relative aspect-[4/3] overflow-hidden rounded-3xl bg-sand">
-          <img src="${escapeHtml(current.url)}" alt="${escapeHtml(current.alt)}" class="h-full w-full object-cover ${soldOut ? 'grayscale' : ''}" />
-          <span class="absolute bottom-3 right-3 rounded-md bg-ink/80 px-3 py-1 font-display text-sm font-bold text-paper tabular-nums">${currentIdx + 1} / ${images.length}</span>
+        <div class="relative aspect-[4/3] overflow-hidden rounded-3xl bg-sand ${soldOut ? 'is-sold-media' : ''}">
+          <img src="${escapeHtml(current.url)}" alt="${escapeHtml(current.alt)}" class="h-full w-full object-cover" />
+          ${soldOut && typeof soldTapeHtml === 'function' ? soldTapeHtml(car, true) : ''}
+          <span class="absolute bottom-3 right-3 z-20 rounded-md bg-ink/80 px-3 py-1 font-display text-sm font-bold text-paper tabular-nums">${currentIdx + 1} / ${images.length}</span>
         </div>
         ${
           images.length > 1
@@ -655,7 +729,7 @@
                         aria-label="صورة ${idx + 1}"
                         class="relative h-20 w-28 shrink-0 overflow-hidden rounded-xl border-2 transition ${idx === currentIdx ? 'border-clay' : 'border-transparent opacity-70 hover:opacity-100'}"
                       >
-                        <img src="${escapeHtml(img.url)}" alt="${escapeHtml(img.alt)}" class="h-full w-full object-cover" />
+                        <img src="${escapeHtml(img.url)}" alt="${escapeHtml(img.alt)}" class="h-full w-full object-cover ${soldOut ? 'grayscale' : ''}" />
                       </button>
                     `
                   )
