@@ -12,29 +12,27 @@
   <script src="js/tailwind-config.js"></script>
   <link rel="stylesheet" href="css/styles.css" />
   <style>
-    @keyframes lane-scroll-once {
+    @keyframes lane-scroll-brake {
       0% {
         background-position-x: 0px;
       }
-      65% {
+      62% {
         background-position-x: 240px;
       }
-      84% {
-        /* تباطؤ سريع وقت الفرامل */
-        background-position-x: 272px;
+      83% {
+        background-position-x: 278px;
       }
       100% {
-        /* وقوف تام وثبات الطريق */
-        background-position-x: 280px;
+        background-position-x: 288px;
       }
     }
 
-    @keyframes lost-car-drive-and-brake {
+    @keyframes lost-car-run-brake-stop {
       0% {
-        left: -155px;
+        left: -165px;
         transform: translateY(0px) rotate(0deg);
       }
-      16% {
+      15% {
         transform: translateY(-1.5px) rotate(0deg);
       }
       32% {
@@ -43,53 +41,112 @@
       50% {
         transform: translateY(-1.5px) rotate(0deg);
       }
-      72% {
-        left: calc(100% - 242px);
+      68% {
+        left: calc(100% - 235px);
         transform: translateY(0px) rotate(0deg);
       }
-      83% {
-        /* ضغطة الفرامل: مقدمة العربية تنزل شوية لقدام */
-        left: calc(100% - 230px);
-        transform: translateY(0.5px) rotate(3.2deg);
+      82% {
+        /* ضغطة الفرامل القوية: غطسة المقدمة */
+        left: calc(100% - 215px);
+        transform: translateY(1px) rotate(3.8deg);
       }
-      91% {
-        /* ارتداد خفيف بعد الوقوف */
-        left: calc(100% - 234px);
-        transform: translateY(0px) rotate(-0.8deg);
+      90% {
+        /* ارتداد السوستة بعد التوقف */
+        left: calc(100% - 219px);
+        transform: translateY(0px) rotate(-1deg);
       }
       100% {
-        /* ثبات كامل بدون رجوع للخلف */
-        left: calc(100% - 232px);
+        /* وقوف تام وثبات نهائي بدون رجوع */
+        left: calc(100% - 217px);
         transform: translateY(0px) rotate(0deg);
       }
     }
 
-    @keyframes brake-light-flash {
+    @keyframes brake-lamp-pulse {
+      0%, 66% {
+        opacity: 0;
+        transform: scale(0.8);
+        box-shadow: none;
+      }
+      71%, 88% {
+        opacity: 1;
+        transform: scale(1.2);
+        box-shadow: 0 0 16px 4px rgba(239, 68, 68, 0.95);
+      }
+      100% {
+        opacity: 0.22;
+        transform: scale(1);
+        box-shadow: none;
+      }
+    }
+
+    @keyframes skid-mark-reveal {
+      0%, 68% {
+        width: 0px;
+        opacity: 0;
+      }
+      84% {
+        width: 58px;
+        opacity: 0.65;
+      }
+      100% {
+        width: 58px;
+        opacity: 0.45;
+      }
+    }
+
+    @keyframes skid-puff {
       0%, 68% {
         opacity: 0;
-        filter: drop-shadow(0 0 0 rgba(220, 38, 38, 0));
+        transform: translateX(0) scale(0.4);
       }
-      74%, 89% {
-        opacity: 1;
-        filter: drop-shadow(0 0 10px rgba(239, 68, 68, 0.95));
+      78% {
+        opacity: 0.65;
+        transform: translateX(-16px) scale(1);
       }
       100% {
-        opacity: 0.25;
-        filter: drop-shadow(0 0 0 rgba(220, 38, 38, 0));
+        opacity: 0;
+        transform: translateX(-32px) scale(1.5);
       }
     }
 
-    @keyframes lost-car-tap-bump {
+    @keyframes hazard-blink {
+      0%, 49% {
+        opacity: 1;
+        box-shadow: 0 0 10px 2px rgba(217, 185, 119, 0.95);
+      }
+      50%, 100% {
+        opacity: 0.15;
+        box-shadow: none;
+      }
+    }
+
+    @keyframes sign-shake-on-stop {
+      0%, 79% {
+        transform: rotate(0deg);
+      }
+      83% {
+        transform: rotate(2.8deg);
+      }
+      87% {
+        transform: rotate(-1.6deg);
+      }
+      92%, 100% {
+        transform: rotate(0deg);
+      }
+    }
+
+    @keyframes car-highbeam-bump {
       0% { transform: translateX(0) rotate(0deg); }
-      35% { transform: translateX(5px) rotate(2deg); }
-      70% { transform: translateX(-2px) rotate(-0.5deg); }
+      35% { transform: translateX(6px) rotate(2.2deg); }
+      70% { transform: translateX(-2px) rotate(-0.6deg); }
       100% { transform: translateX(0) rotate(0deg); }
     }
 
     .scene-lane-dash {
       background-image: repeating-linear-gradient(90deg, #d9b977 0 22px, transparent 22px 44px);
       background-repeat: repeat-x;
-      animation: lane-scroll-once 2.9s cubic-bezier(.18, .82, .25, 1) forwards;
+      animation: lane-scroll-brake 2.9s cubic-bezier(.16, .84, .24, 1) forwards;
       will-change: background-position;
     }
 
@@ -98,58 +155,104 @@
     }
 
     .lost-car-motion {
-      animation: lost-car-drive-and-brake 2.9s cubic-bezier(.18, .82, .25, 1) forwards;
+      animation: lost-car-run-brake-stop 2.9s cubic-bezier(.16, .84, .24, 1) forwards;
       will-change: left, transform;
     }
 
     .lost-car-motion.is-driving .wheel-spin {
-      animation: spin .42s linear infinite;
+      animation: spin .36s linear infinite;
     }
 
     .lost-car-motion:not(.is-driving) .wheel-spin {
       animation: none;
     }
 
-    /* بعد قلب العربية أفقياً (scale-x-[-1])، الجزء الخلفي بيكون جهة اليسار */
-    .brake-glow {
+    .brake-lamp {
       position: absolute;
-      bottom: 18px;
-      left: 5px;
-      width: 10px;
+      bottom: 13px;
+      left: 3px;
+      width: 11px;
       height: 7px;
       border-radius: 3px;
       background: #ef4444;
       pointer-events: none;
       opacity: 0;
-      animation: brake-light-flash 2.9s linear forwards;
+      animation: brake-lamp-pulse 2.9s linear forwards;
     }
 
-    .lost-car-tap {
-      animation: lost-car-tap-bump 0.35s ease-out forwards !important;
+    .hazard-dot {
+      position: absolute;
+      width: 7px;
+      height: 5px;
+      border-radius: 2px;
+      background: #f59e0b;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .lost-car-motion.is-parked .hazard-dot {
+      animation: hazard-blink 0.95s steps(1, end) infinite;
+    }
+
+    .skid-smoke {
+      position: absolute;
+      bottom: 1px;
+      left: 14px;
+      width: 20px;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(245, 243, 239, 0.8);
+      pointer-events: none;
+      opacity: 0;
+      animation: skid-puff 2.9s ease-out forwards;
+    }
+
+    .tire-skid-line {
+      position: absolute;
+      bottom: 12px;
+      right: 175px;
+      height: 3px;
+      border-radius: 999px;
+      background: rgba(20, 22, 26, 0.55);
+      pointer-events: none;
+      animation: skid-mark-reveal 2.9s ease-out forwards;
+    }
+
+    .end-sign-post {
+      transform-origin: bottom center;
+      animation: sign-shake-on-stop 2.9s ease-out forwards;
+    }
+
+    .car-highbeam-tap {
+      animation: car-highbeam-bump 0.35s ease-out forwards !important;
     }
 
     @media (max-width: 640px) {
-      @keyframes lost-car-drive-and-brake {
+      @keyframes lost-car-run-brake-stop {
         0% {
-          left: -125px;
+          left: -130px;
           transform: translateY(0px) rotate(0deg);
         }
-        72% {
-          left: calc(100% - 198px);
-          transform: translateY(0px) rotate(0deg);
-        }
-        83% {
-          left: calc(100% - 186px);
-          transform: translateY(0.5px) rotate(2.8deg);
-        }
-        91% {
-          left: calc(100% - 190px);
-          transform: translateY(0px) rotate(-0.8deg);
-        }
-        100% {
+        68% {
           left: calc(100% - 188px);
           transform: translateY(0px) rotate(0deg);
         }
+        82% {
+          left: calc(100% - 172px);
+          transform: translateY(1px) rotate(3deg);
+        }
+        90% {
+          left: calc(100% - 176px);
+          transform: translateY(0px) rotate(-0.8deg);
+        }
+        100% {
+          left: calc(100% - 174px);
+          transform: translateY(0px) rotate(0deg);
+        }
+      }
+
+      .tire-skid-line {
+        right: 140px;
       }
     }
   </style>
@@ -160,68 +263,133 @@
   <div id="site-header"></div>
 
   <!-- محتوى صفحة 404 -->
-  <main class="mx-auto flex w-full max-w-4xl flex-1 flex-col items-center justify-center px-5 py-14 text-center">
+  <main class="mx-auto flex w-full max-w-5xl flex-1 flex-col items-center justify-center px-5 py-12 text-center">
 
     <!-- لوحة معدنية 404 -->
-    <div class="mb-6 -rotate-2 transition-transform duration-300 hover:rotate-0">
+    <div class="mb-5 -rotate-2 transition-transform duration-300 hover:rotate-0">
       <span class="inline-flex items-stretch overflow-hidden rounded-[10px] border-[4px] border-ink bg-[#f3efe6] shadow-[0_14px_28px_-10px_rgba(20,22,26,.55),inset_0_0_0_2px_#f3efe6,inset_0_0_0_4px_rgba(20,22,26,.35)]">
         <span class="grid w-9 place-items-center bg-olive px-1 text-[11px] font-extrabold leading-tight text-paper [writing-mode:vertical-rl] rotate-180">
           غازي أوتو
         </span>
-        <span class="flex items-baseline gap-2 px-6 py-2 font-display text-5xl font-black leading-tight text-ink sm:text-6xl" dir="ltr">
+        <span class="flex items-baseline gap-2.5 px-6 py-2 font-display text-5xl font-black leading-tight text-ink sm:text-6xl" dir="ltr">
           404
           <span class="text-sm font-extrabold text-clay" dir="rtl">طريق مسدود</span>
         </span>
       </span>
     </div>
 
-    <!-- جملة بالخط اليدوي -->
+    <!-- تعليق بخط الرقعة -->
     <p class="font-hand text-3xl text-clay sm:text-4xl">
       يظهر إن الـ GPS ودّاك في داهية يا هندسة!
     </p>
 
     <!-- العنوان الرئيسي -->
-    <h1 class="mt-3 font-display text-3xl font-black text-ink sm:text-4xl">
+    <h1 class="mt-2 font-display text-3xl font-black text-ink sm:text-4xl">
       الصفحة دي مش موجودة.. أو اتباعت من بدري
     </h1>
 
-    <!-- نص لطيف -->
+    <!-- نص توضيحي -->
     <p class="mt-3 max-w-xl text-base leading-relaxed text-ink/75 sm:text-lg">
       شكلك دخلت يمين بدل شمال، أو الرابط اللي فتحته قديم ومبقاش في المعرض.
       اركن على جنب وارجع للرئيسية أو شوف العربيات الفابريكا المتاحة دلوقتي.
     </p>
 
-    <!-- مشهد طريق متحرك يقف مع الفرامل وعربية تثبت عند آخر الطريق -->
-    <div dir="ltr" class="relative my-9 h-24 w-full max-w-xl overflow-hidden rounded-2xl border-2 border-ink/15 bg-sand/70 shadow-inner">
+    <!-- مشهد الطريق والعداد التفاعلي -->
+    <div class="mt-8 w-full max-w-2xl">
+      <div dir="ltr" class="relative h-32 w-full overflow-hidden rounded-3xl border-2 border-ink/15 bg-gradient-to-b from-sand/45 via-sand/75 to-sand shadow-[inset_0_4px_18px_rgba(20,22,26,.08)]">
 
-      <!-- عمود ويافطة آخر الطريق على اليمين -->
-      <div class="pointer-events-none absolute bottom-[14px] right-8 flex flex-col items-center" aria-hidden="true">
-        <div class="flex items-center gap-1.5 rounded-lg border-2 border-ink bg-honey px-3 py-1 font-display text-xs font-black text-ink shadow-[0_4px_10px_rgba(20,22,26,.2)]" dir="rtl">
-          <span class="inline-block size-2 rounded-full bg-clay"></span>
-          <span>آخر الطريق</span>
+        <!-- عداد السرعة والفتيس الرقمي أعلى اليسار -->
+        <div class="pointer-events-none absolute left-4 top-3.5 flex items-center gap-2 rounded-xl border border-ink/15 bg-olive px-3 py-1.5 text-paper shadow-sm">
+          <span id="gearIndicator" class="grid size-6 place-items-center rounded bg-clay font-display text-xs font-black text-paper">D</span>
+          <div class="flex items-baseline gap-1 font-display">
+            <span id="speedReadout" class="text-base font-black tabular-nums text-honey">85</span>
+            <span class="text-[10px] font-bold text-paper/70" dir="rtl">كم/س</span>
+          </div>
+          <span id="hazardBadge" class="hidden rounded bg-honey/20 px-1.5 py-0.5 text-[10px] font-bold text-honey" dir="rtl">انتظار</span>
         </div>
-        <div class="h-5 w-1 bg-ink/80"></div>
+
+        <!-- علامة الكيلومتر أعلى المنتصف -->
+        <div class="pointer-events-none absolute right-28 top-3.5 hidden rounded-lg border border-ink/15 bg-paper/80 px-2.5 py-1 font-display text-[11px] font-extrabold text-ink/60 sm:block" dir="rtl">
+          كيلو ٤٠٤ • كفر الشيخ
+        </div>
+
+        <!-- حاجز ويافطة آخر الطريق على اليمين -->
+        <div class="end-sign-post pointer-events-none absolute bottom-[16px] right-6 flex flex-col items-center" aria-hidden="true">
+          <div class="flex items-center gap-1.5 rounded-lg border-2 border-ink bg-honey px-3 py-1 font-display text-xs font-black text-ink shadow-[0_6px_14px_rgba(20,22,26,.25)]" dir="rtl">
+            <svg viewBox="0 0 24 24" class="size-3.5 fill-none stroke-clay" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 9v4m0 4h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+            </svg>
+            <span>آخر الطريق</span>
+          </div>
+          <!-- حاجز مخطط أبيض/برونزي -->
+          <div class="mt-0.5 h-2.5 w-14 rounded-sm border border-ink bg-[repeating-linear-gradient(125deg,#14161a_0_6px,#d9b977_6px_12px)]"></div>
+          <div class="flex w-10 justify-between">
+            <span class="h-4 w-1 bg-ink/85"></span>
+            <span class="h-4 w-1 bg-ink/85"></span>
+          </div>
+        </div>
+
+        <!-- عيون القطط الأرضية (عاكسات الطريق) -->
+        <div class="pointer-events-none absolute inset-x-10 bottom-[16px] flex justify-between px-6" aria-hidden="true">
+          <span class="road-reflector size-1.5 rounded-full bg-honey/35 transition duration-200"></span>
+          <span class="road-reflector size-1.5 rounded-full bg-honey/35 transition duration-200"></span>
+          <span class="road-reflector size-1.5 rounded-full bg-honey/35 transition duration-200"></span>
+          <span class="road-reflector size-1.5 rounded-full bg-honey/35 transition duration-200"></span>
+          <span class="road-reflector size-1.5 rounded-full bg-honey/35 transition duration-200"></span>
+        </div>
+
+        <!-- أثر الفرامل على الأسفلت -->
+        <div id="tireSkidLine" class="tire-skid-line" aria-hidden="true"></div>
+
+        <!-- الأسفلت والخط المتقطع المتحرك ثم الثابت -->
+        <div class="asphalt absolute inset-x-0 bottom-0 h-[16px]"></div>
+        <div id="roadLaneDash" class="scene-lane-dash absolute inset-x-0 bottom-[7px] h-[2px] opacity-90"></div>
+
+        <!-- العربية المتحركة التي تفرمل وتثبت مع الطريق -->
+        <button
+          type="button"
+          id="lostCarBtn"
+          title="اضغط للكلاكس وكبس النور"
+          aria-label="عربية تتحرك وتفرمل وتقف عند آخر الطريق - اضغط للكلاكس والنور"
+          class="lost-car-motion is-driving group absolute bottom-[14px] left-0 w-28 cursor-pointer focus:outline-none sm:w-36"
+        >
+          <span class="brake-lamp" aria-hidden="true"></span>
+          <span class="hazard-dot bottom-[13px] left-[3px]" aria-hidden="true"></span>
+          <span class="hazard-dot bottom-[13px] right-[52px] sm:right-[54px]" aria-hidden="true"></span>
+          <span class="skid-smoke" aria-hidden="true"></span>
+          <div id="lostCarIllustration" class="scale-x-[-1]"></div>
+        </button>
       </div>
 
-      <!-- الأسفلت والخط المتقطع المتحرك ثم الثابت -->
-      <div class="asphalt absolute inset-x-0 bottom-0 h-[14px]"></div>
-      <div id="roadLaneDash" class="scene-lane-dash absolute inset-x-0 bottom-[6px] h-[2px] opacity-90"></div>
-
-      <!-- العربية المتحركة التي تفرمل وتثبت مع الطريق -->
-      <button
-        type="button"
-        id="lostCarBtn"
-        title="اضغط هنا تكبس نور!"
-        aria-label="عربية تتحرك وتفرمل عند آخر الطريق - اضغط لكبس النور"
-        class="lost-car-motion is-driving group absolute bottom-[11px] left-0 w-36 cursor-pointer focus:outline-none"
-      >
-        <span class="brake-glow" aria-hidden="true"></span>
-        <div id="lostCarIllustration" class="scale-x-[-1]"></div>
-      </button>
+      <!-- شريط التحكم أسفل المشهد -->
+      <div class="mt-3 flex flex-wrap items-center justify-between gap-2 px-1 text-xs font-bold text-ink/65">
+        <span id="carStatusCaption">جاري التوجه نحو آخر الطريق...</span>
+        <div class="flex items-center gap-3">
+          <button type="button" id="flashBeamBtn" class="inline-flex items-center gap-1 rounded-full border border-clay/30 bg-clay/10 px-3 py-1 font-display font-extrabold text-clay transition hover:bg-clay hover:text-paper">
+            <span>كلاكس ونور</span>
+          </button>
+          <button type="button" id="replayDriveBtn" class="inline-flex items-center gap-1 rounded-full border border-ink/20 bg-white px-3 py-1 font-display font-extrabold text-olive transition hover:border-olive">
+            <span>إعادة اللفة</span>
+          </button>
+        </div>
+      </div>
     </div>
 
-    <!-- أزرار الرجوع -->
-    <div class="flex flex-wrap items-center justify-center gap-4">
+    <!-- بحث سريع في سيارات المعرض -->
+    <form id="quickSearchForm" class="mt-8 flex w-full max-w-lg items-center gap-2 rounded-full border-2 border-ink/15 bg-white p-1.5 shadow-sm transition focus-within:border-olive">
+      <input
+        type="text"
+        id="quickSearchInput"
+        placeholder="بتدور على عربية معينة؟ اكتب اسمها أو ماركتها..."
+        class="w-full bg-transparent px-4 py-2 text-sm font-medium text-ink outline-none placeholder:text-ink/45"
+      />
+      <button type="submit" class="shrink-0 rounded-full bg-clay px-5 py-2.5 font-display text-sm font-extrabold text-paper transition hover:bg-olive">
+        ابحث
+      </button>
+    </form>
+
+    <!-- أزرار التنقل الأساسية -->
+    <div class="mt-6 flex flex-wrap items-center justify-center gap-4">
       <a
         href="index.html"
         class="inline-flex items-center gap-2 rounded-full bg-olive px-7 py-3.5 font-display text-base font-extrabold text-paper shadow-md transition hover:bg-clay"
@@ -232,8 +400,17 @@
         href="cars.html"
         class="inline-flex items-center gap-2 rounded-full border-2 border-ink/20 bg-white px-7 py-3.5 font-display text-base font-extrabold text-ink transition hover:border-olive hover:bg-sand/50"
       >
-        <span>تفرّج على العربيات المتاحة</span>
+        <span>تفرّج على كل العربيات</span>
       </a>
+    </div>
+
+    <!-- ترشيحات سريعة من سيارات المعرض -->
+    <div id="quickCarsSection" class="mt-12 w-full max-w-4xl border-t border-ink/10 pt-8 text-right">
+      <div class="mb-4 flex items-center justify-between">
+        <h2 class="font-display text-lg font-extrabold text-ink">عربيات جاهزة للمعاينة دلوقتي</h2>
+        <a href="cars.html" class="text-xs font-extrabold text-clay hover:underline">عرض المعرض بالكامل ←</a>
+      </div>
+      <div id="quickCarsGrid" class="grid gap-4 sm:grid-cols-3"></div>
     </div>
   </main>
 
@@ -248,7 +425,9 @@
   <script>
     (function () {
       const UI = window.GhazyUI;
+      const Store = window.GhazyStore;
       if (!UI) return;
+
       UI.renderHeader('');
       UI.renderFooter();
       UI.renderWhatsAppButton();
@@ -256,39 +435,228 @@
       const carBox = document.getElementById('lostCarIllustration');
       const carBtn = document.getElementById('lostCarBtn');
       const roadDash = document.getElementById('roadLaneDash');
+      const captionEl = document.getElementById('carStatusCaption');
+      const flashBtn = document.getElementById('flashBeamBtn');
+      const replayBtn = document.getElementById('replayDriveBtn');
+      const speedEl = document.getElementById('speedReadout');
+      const gearEl = document.getElementById('gearIndicator');
+      const hazardBadge = document.getElementById('hazardBadge');
+      const reflectors = document.querySelectorAll('.road-reflector');
 
       if (carBox) {
         carBox.innerHTML = UI.carSilhouetteSvg({ beam: true, className: 'h-auto w-full' });
       }
 
+      // صوت كلاكس خفيف (بيب بيب) بالمتصفح عند الضغط فقط
+      function playCarHorn() {
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          const ctx = new AudioCtx();
+          const now = ctx.currentTime;
+
+          [0, 0.16].forEach((offset) => {
+            const osc1 = ctx.createOscillator();
+            const osc2 = ctx.createOscillator();
+            const gain = ctx.createGain();
+
+            osc1.type = 'sawtooth';
+            osc2.type = 'triangle';
+            osc1.frequency.setValueAtTime(420, now + offset);
+            osc2.frequency.setValueAtTime(525, now + offset);
+
+            gain.gain.setValueAtTime(0.001, now + offset);
+            gain.gain.exponentialRampToValueAtTime(0.045, now + offset + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.11);
+
+            osc1.connect(gain);
+            osc2.connect(gain);
+            gain.connect(ctx.destination);
+
+            osc1.start(now + offset);
+            osc2.start(now + offset);
+            osc1.stop(now + offset + 0.12);
+            osc2.stop(now + offset + 0.12);
+          });
+        } catch {}
+      }
+
+      // تحديث عداد السرعة والعاكسات بالتزامن مع حركة العربية (2.9 ثانية)
+      let speedTimer = null;
+      function startSpeedometerSequence() {
+        clearInterval(speedTimer);
+        if (speedEl) speedEl.textContent = '85';
+        if (gearEl) {
+          gearEl.textContent = 'D';
+          gearEl.className = 'grid size-6 place-items-center rounded bg-clay font-display text-xs font-black text-paper';
+        }
+        if (hazardBadge) hazardBadge.classList.add('hidden');
+        reflectors.forEach((r) => {
+          r.style.backgroundColor = '';
+          r.style.boxShadow = '';
+        });
+
+        const startTime = performance.now();
+        const duration = 2900;
+
+        speedTimer = setInterval(() => {
+          const elapsed = performance.now() - startTime;
+          const p = Math.min(1, elapsed / duration);
+
+          // إضاءة عيون القطط بالتدريج مع مرور العربية
+          const activeIdx = Math.floor(p * reflectors.length);
+          reflectors.forEach((r, idx) => {
+            if (idx <= activeIdx && p < 0.98) {
+              r.style.backgroundColor = '#f6d27a';
+              r.style.boxShadow = '0 0 8px #f6d27a';
+            } else {
+              r.style.backgroundColor = '';
+              r.style.boxShadow = '';
+            }
+          });
+
+          if (p < 0.65) {
+            if (speedEl) speedEl.textContent = '85';
+          } else if (p < 0.95) {
+            const brakeProgress = (p - 0.65) / 0.30;
+            const currentSpeed = Math.max(0, Math.round(85 * (1 - brakeProgress)));
+            if (speedEl) speedEl.textContent = String(currentSpeed);
+            if (gearEl && currentSpeed < 30) {
+              gearEl.textContent = 'B';
+            }
+          } else {
+            if (speedEl) speedEl.textContent = '0';
+            if (gearEl) {
+              gearEl.textContent = 'P';
+              gearEl.className = 'grid size-6 place-items-center rounded bg-[#1f8f4d] font-display text-xs font-black text-paper';
+            }
+            clearInterval(speedTimer);
+          }
+        }, 50);
+      }
+
+      function triggerHornAndBeam() {
+        if (!carBtn) return;
+        playCarHorn();
+
+        carBtn.classList.remove('car-highbeam-tap');
+        void carBtn.offsetWidth;
+        carBtn.classList.add('car-highbeam-tap');
+
+        const beam = carBtn.querySelector('.beam');
+        if (beam) {
+          beam.style.opacity = '1';
+          beam.style.filter = 'brightness(1.65)';
+          setTimeout(() => {
+            beam.style.opacity = '';
+            beam.style.filter = '';
+          }, 380);
+        }
+      }
+
+      function restartSceneAnimation() {
+        if (!carBtn || !roadDash) return;
+
+        carBtn.classList.remove('lost-car-motion', 'car-highbeam-tap', 'is-parked');
+        carBtn.classList.add('is-driving');
+        roadDash.classList.remove('scene-lane-dash', 'is-stopped');
+
+        ['.brake-lamp', '.skid-smoke'].forEach((sel) => {
+          const el = carBtn.querySelector(sel);
+          if (el) {
+            el.style.animation = 'none';
+            void el.offsetWidth;
+            el.style.animation = '';
+          }
+        });
+
+        const signPost = document.querySelector('.end-sign-post');
+        if (signPost) {
+          signPost.style.animation = 'none';
+          void signPost.offsetWidth;
+          signPost.style.animation = '';
+        }
+
+        const skidLine = document.getElementById('tireSkidLine');
+        if (skidLine) {
+          skidLine.style.animation = 'none';
+          void skidLine.offsetWidth;
+          skidLine.style.animation = '';
+        }
+
+        void carBtn.offsetWidth;
+        carBtn.classList.add('lost-car-motion');
+        roadDash.classList.add('scene-lane-dash');
+
+        if (captionEl) {
+          captionEl.textContent = 'جاري التوجه نحو آخر الطريق...';
+        }
+        startSpeedometerSequence();
+      }
+
       if (carBtn) {
-        // إيقاف دوران العجل وحركة الطريق تماماً بعد انتهاء الفرامل والثبات
         carBtn.addEventListener('animationend', (e) => {
-          if (e.animationName === 'lost-car-drive-and-brake') {
+          if (e.animationName === 'lost-car-run-brake-stop') {
             carBtn.classList.remove('is-driving');
+            carBtn.classList.add('is-parked');
             if (roadDash) {
               roadDash.classList.add('is-stopped');
+            }
+            if (hazardBadge) {
+              hazardBadge.classList.remove('hidden');
+            }
+            if (captionEl) {
+              captionEl.textContent = 'فرمل ووقف تماماً عند آخر الطريق (الانتظار شغال).';
             }
           }
         });
 
-        // كبسة نور وهزة خفيفة في مكانها عند الضغط بدون رجوع للخلف
-        carBtn.addEventListener('click', () => {
-          carBtn.classList.remove('lost-car-tap');
-          void carBtn.offsetWidth;
-          carBtn.classList.add('lost-car-tap');
+        carBtn.addEventListener('click', triggerHornAndBeam);
+      }
 
-          const beam = carBtn.querySelector('.beam');
-          if (beam) {
-            beam.style.opacity = '1';
-            beam.style.filter = 'brightness(1.5)';
-            setTimeout(() => {
-              beam.style.opacity = '';
-              beam.style.filter = '';
-            }, 350);
-          }
+      if (flashBtn) flashBtn.addEventListener('click', triggerHornAndBeam);
+      if (replayBtn) replayBtn.addEventListener('click', restartSceneAnimation);
+
+      startSpeedometerSequence();
+
+      // بحث سريع يوجّه الزائر لصفحة السيارات
+      const searchForm = document.getElementById('quickSearchForm');
+      if (searchForm) {
+        searchForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const q = (document.getElementById('quickSearchInput').value || '').trim();
+          window.location.href = q ? `cars.html?q=${encodeURIComponent(q)}` : 'cars.html';
         });
       }
+
+      // عرض ٣ سيارات متاحة كاختصار سريع
+      function renderQuickCars() {
+        const grid = document.getElementById('quickCarsGrid');
+        const section = document.getElementById('quickCarsSection');
+        if (!grid || !section || !Store) return;
+
+        const available = Store.getCars().filter((c) => c.status === 'available').slice(0, 3);
+        if (!available.length) {
+          section.classList.add('hidden');
+          return;
+        }
+
+        grid.innerHTML = available.map((car) => {
+          const safeImg = Store.sanitizeUrl ? Store.sanitizeUrl(car.imageUrl, true) : car.imageUrl;
+          return `
+            <a href="car.html?slug=${encodeURIComponent(car.slug)}" class="group flex items-center gap-3 rounded-2xl border border-ink/10 bg-white p-3 transition hover:-translate-y-0.5 hover:border-clay">
+              <img src="${Store.escapeHtml(safeImg)}" alt="${Store.escapeHtml(car.name)}" class="h-14 w-20 shrink-0 rounded-xl bg-sand object-cover" />
+              <div class="min-w-0">
+                <div class="truncate font-display text-sm font-extrabold text-ink transition group-hover:text-clay">${Store.escapeHtml(car.name)}</div>
+                <div class="text-xs text-ink/60">${Store.escapeHtml(car.year)} • <span class="font-bold text-clay">${Store.formatPrice(car.price)} ج.م</span></div>
+              </div>
+            </a>
+          `;
+        }).join('');
+      }
+
+      renderQuickCars();
+      window.addEventListener('ghazy:data-changed', renderQuickCars);
     })();
   </script>
 </body>
